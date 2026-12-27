@@ -1,0 +1,52 @@
+# DE Associate Prep lesson runner: runs the five lesson notebooks in order,
+# then triggers a full update of the medallion pipeline.
+resources:
+  jobs:
+    de_prep_lessons:
+      name: de_prep_lessons
+
+      schedule:
+        # Weekly, Saturday 09:00 (paused automatically in development mode)
+        quartz_cron_expression: '0 0 9 ? * SAT'
+        timezone_id: America/New_York
+
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+
+      tasks:
+        - task_key: lesson_01_delta_lake
+          notebook_task:
+            notebook_path: ../src/lessons/01 - Delta Lake and the Lakehouse.ipynb
+
+        - task_key: lesson_02_spark_etl
+          depends_on:
+            - task_key: lesson_01_delta_lake
+          notebook_task:
+            notebook_path: ../src/lessons/02 - Spark ETL with DataFrames.ipynb
+
+        - task_key: lesson_03_auto_loader
+          depends_on:
+            - task_key: lesson_02_spark_etl
+          notebook_task:
+            notebook_path: ../src/lessons/03 - Incremental Loads Auto Loader and Streaming.ipynb
+
+        - task_key: lesson_04_sdp
+          depends_on:
+            - task_key: lesson_03_auto_loader
+          notebook_task:
+            notebook_path: ../src/lessons/04 - Declarative Pipelines SDP.ipynb
+
+        - task_key: lesson_05_jobs_uc_review
+          depends_on:
+            - task_key: lesson_04_sdp
+          notebook_task:
+            notebook_path: ../src/lessons/05 - Jobs Unity Catalog and Final Review.ipynb
+
+        - task_key: refresh_medallion_pipeline
+          depends_on:
+            - task_key: lesson_05_jobs_uc_review
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.de_prep_medallion.id}

@@ -1,0 +1,24 @@
+# Medallion pipeline for DE Associate Prep:
+# bronze (Auto Loader streaming table) -> silver (expectations) -> gold (materialized view)
+resources:
+  pipelines:
+    de_prep_medallion:
+      name: de_prep_medallion
+
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+
+      serverless: true
+      photon: true
+      channel: current
+      continuous: false
+
+      root_path: ../src/medallion
+
+      libraries:
+        - glob:
+            include: ../src/medallion/transformations/**
+
+      configuration:
+        source_catalog: ${var.catalog}
+        source_schema: ${var.schema}
